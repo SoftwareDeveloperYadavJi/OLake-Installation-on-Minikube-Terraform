@@ -1,7 +1,7 @@
 # Provider Configuration
 
 provider "aws" {
-  region = "ap-south-1"
+  region = var.aws_region
 }
 
 #############################
@@ -33,18 +33,34 @@ resource "aws_security_group" "olake_sg" {
 
   ingress {
     description = "SSH Access"
-    from_port   = 22
-    to_port     = 22
+    from_port   = var.ssh_port
+    to_port     = var.ssh_port
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = var.allowed_cidr_blocks
   }
 
   ingress {
     description = "OLake UI Access"
-    from_port   = 8000
-    to_port     = 8000
+    from_port   = var.olake_ui_port
+    to_port     = var.olake_ui_port
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = var.allowed_cidr_blocks
+  }
+
+  ingress {
+    description = "Nginx Ingress HTTP (NodePort)"
+    from_port   = var.nginx_http_port
+    to_port     = var.nginx_http_port
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
+  }
+
+  ingress {
+    description = "Nginx Ingress HTTPS (NodePort)"
+    from_port   = var.nginx_https_port
+    to_port     = var.nginx_https_port
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
   }
 
   egress {
@@ -54,11 +70,14 @@ resource "aws_security_group" "olake_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = {
-    Name    = "olake-sg"
-    Project = "OLake"
-    Env     = "Dev"
-  }
+  tags = merge(
+    {
+      Name    = "olake-sg"
+      Project = var.project_name
+      Env     = var.environment
+    },
+    var.additional_tags
+  )
 }
 
 
@@ -71,15 +90,15 @@ data "aws_vpc" "default" {
 # EC2 Instance (Ubuntu 22.04)
 
 resource "aws_instance" "olake_vm" {
-  ami           = "ami-0522ab6e1ddcc7055" # Ubuntu 22.04 LTS (ap-south-1)
-  instance_type = "t3.xlarge"             # 4 vCPU, 16GB RAM
-  key_name      = "DevOps"                # Your existing key pair
+  ami           = var.instance_ami
+  instance_type = var.instance_type
+  key_name      = var.key_name
 
   vpc_security_group_ids = [aws_security_group.olake_sg.id]
 
   root_block_device {
-    volume_size = 50 # 50GB Storage
-    volume_type = "gp3"
+    volume_size = var.root_volume_size
+    volume_type = var.root_volume_type
   }
 
   user_data = <<-EOF
@@ -171,7 +190,7 @@ resource "aws_instance" "olake_vm" {
               # (user_data runs as root, so we use --force to allow docker driver)
               # Minikube normally doesn't allow docker driver as root, but --force overrides this
               export MINIKUBE_HOME=/root
-              minikube start --cpus=3 --memory=6144 --driver=docker --force
+              minikube start --cpus=${var.minikube_cpus} --memory=${var.minikube_memory} --driver=docker --force
 
               # Wait for Minikube to be ready
               echo "Waiting for Minikube to be ready..."
@@ -369,12 +388,15 @@ resource "aws_instance" "olake_vm" {
               echo "  3. Then run: kubectl get nodes && minikube status"
               EOF
 
-  tags = {
-    Name    = "olake-vm"
-    Project = "OLake"
-    Env     = "Dev"
-    Owner   = "DevOpsTeam"
-  }
+  tags = merge(
+    {
+      Name    = "olake-vm"
+      Project = var.project_name
+      Env     = var.environment
+      Owner   = var.owner
+    },
+    var.additional_tags
+  )
 }
 
 

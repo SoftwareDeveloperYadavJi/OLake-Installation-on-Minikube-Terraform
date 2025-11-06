@@ -1,0 +1,50 @@
+# AWS Configuration
+aws_region = "ap-south-1"
+
+# EC2 Instance Configuration
+instance_ami      = "ami-0522ab6e1ddcc7055"  # Ubuntu 22.04 LTS (ap-south-1)
+instance_type     = "t3.xlarge"              # 4 vCPU, 16GB RAM
+key_name          = "DevOps"                 # Your AWS key pair name
+root_volume_size  = 50                       # GB
+root_volume_type  = "gp3"
+
+# Security Group Configuration
+ssh_port        = 22
+olake_ui_port   = 8000
+nginx_http_port = 30080
+nginx_https_port = 30443
+
+# Allowed CIDR blocks for ingress rules
+allowed_cidr_blocks = ["0.0.0.0/0"]  # WARNING: Restrict this in production!
+
+# Minikube Configuration
+minikube_cpus   = 3
+minikube_memory = 6144  # MB
+
+# SSH Connection Configuration
+private_key_path = "C:/Users/nitin/OneDrive/Desktop/DevOps.pem"  # Update this path
+ssh_user         = "ubuntu"
+ssh_timeout      = "15m"
+
+# Helm/OLake Configuration
+helm_repo_url    = "https://datazip-inc.github.io/olake-helm"
+helm_release_name = "olake"
+helm_chart_name   = "olake"
+helm_timeout     = "10m"
+
+# Minikube Readiness Configuration
+minikube_ready_max_attempts  = 100
+minikube_ready_retry_interval = 5  # seconds
+
+# Resource Tagging
+project_name = "OLake"
+environment  = "Dev"
+owner        = "DevOpsTeam"
+
+# Additional Tags (optional)
+additional_tags = {
+  # Example:
+  # "CostCenter" = "Engineering"
+  # "ManagedBy"  = "Terraform"
+}
+
