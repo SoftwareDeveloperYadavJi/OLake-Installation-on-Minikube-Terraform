@@ -2,16 +2,56 @@
 
 Automated Terraform infrastructure to deploy OLake on a Minikube cluster running on AWS EC2.
 
+## Cloud Provider
+
+This project uses **Amazon Web Services (AWS)** as the cloud provider. The infrastructure is deployed in the AWS cloud with the following AWS services:
+
+- **Amazon EC2**: Virtual compute instance (Ubuntu 22.04 LTS) hosting the Minikube cluster
+- **AWS Security Groups**: Network security rules controlling inbound/outbound traffic
+- **AWS VPC**: Virtual Private Cloud (using default VPC) for network isolation
+- **Amazon EBS**: Elastic Block Store volumes for EC2 instance storage (GP3 volumes)
+
+The deployment is region-agnostic and can be configured for any AWS region (default: `ap-south-1`). All AWS resources are tagged for better resource management and cost tracking.
+
 ## Approach
 
-**Infrastructure as Code**: Provision AWS EC2 instance with automated Minikube setup using Terraform. **Container Orchestration**: Install and configure Minikube cluster with Docker, kubectl, and Helm via user_data scripts. **Application Deployment**: Deploy OLake using Helm charts with automated readiness checks and health verification.
+This project follows a **three-tier automation approach** to deploy OLake on a Kubernetes cluster:
+
+### 1. Infrastructure as Code (IaC) with Terraform
+- **Cloud Provisioning**: Uses Terraform to provision AWS EC2 instances with appropriate instance types (default: t3.xlarge - 4 vCPU, 16GB RAM)
+- **Network Security**: Automatically configures AWS Security Groups with rules for SSH (port 22), OLake UI (port 8000), and Nginx Ingress (ports 30080, 30443)
+- **Resource Tagging**: Implements consistent tagging strategy for all AWS resources (Project, Environment, Owner) for better resource management
+- **State Management**: Uses local Terraform state (configurable to S3 backend for production)
+
+### 2. Container Orchestration Setup
+- **Bootstrap Automation**: Leverages EC2 `user_data` scripts to automatically install and configure all required tools during instance launch
+- **Docker Installation**: Installs Docker Engine as the container runtime for Minikube
+- **Kubernetes Tools**: Installs kubectl (Kubernetes CLI) and Minikube (local Kubernetes cluster)
+- **Helm Package Manager**: Installs Helm for managing Kubernetes applications
+- **Cluster Configuration**: Automatically starts Minikube cluster with specified CPU and memory allocation (default: 3 CPUs, 6GB RAM)
+- **Addon Management**: Enables essential Minikube addons (Ingress controller, Storage provisioner) for production-like functionality
+- **Kubeconfig Setup**: Properly configures kubeconfig for both root and ubuntu users with correct permissions
+
+### 3. Application Deployment
+- **Helm-based Deployment**: Uses Helm charts from the official OLake Helm repository for standardized deployment
+- **Readiness Checks**: Implements automated readiness checks to ensure Minikube cluster is fully operational before OLake installation
+- **Health Verification**: Verifies OLake installation by checking Helm releases, Kubernetes pods, and services
+- **Retry Logic**: Includes retry mechanisms with configurable timeouts to handle transient failures during cluster initialization
+- **Remote Execution**: Uses Terraform's remote-exec provisioner to execute Helm commands on the EC2 instance after cluster is ready
+
+### Key Design Decisions
+- **Minikube over EKS**: Chose Minikube for cost-effectiveness and simplicity, suitable for development and testing environments
+- **User Data Scripts**: Used EC2 user_data for initial setup to minimize manual intervention and ensure idempotent installations
+- **Null Resources**: Leveraged Terraform null resources with remote-exec for post-provisioning configuration and application deployment
+- **Security Best Practices**: Implemented least-privilege security groups with configurable CIDR blocks (default: 0.0.0.0/0 for development)
 
 ## Overview
 
 This Terraform project automates the complete setup of:
-- AWS EC2 instance (Ubuntu 22.04) with required security groups
-- Minikube Kubernetes cluster with Docker runtime
-- OLake application deployment via Helm
+- **AWS EC2 instance** (Ubuntu 22.04 LTS) with required security groups in AWS VPC
+- **Minikube Kubernetes cluster** with Docker runtime running on the EC2 instance
+- **OLake application deployment** via Helm charts with automated health checks
+- **Network configuration** with proper security group rules for secure access
 
 ## Prerequisites
 
