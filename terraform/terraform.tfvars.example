@@ -4,7 +4,7 @@ aws_region = "ap-south-1"
 # EC2 Instance Configuration
 instance_ami      = "ami-0522ab6e1ddcc7055"  # Ubuntu 22.04 LTS (ap-south-1)
 instance_type     = "t3.xlarge"              # 4 vCPU, 16GB RAM
-key_name          = "DevOps"                 # Your AWS key pair name
+key_name          = "your-key-pair-name"     # Your AWS key pair name (must exist in AWS)
 root_volume_size  = 50                       # GB
 root_volume_type  = "gp3"
 
@@ -22,7 +22,7 @@ minikube_cpus   = 3
 minikube_memory = 6144  # MB
 
 # SSH Connection Configuration
-private_key_path = "C:/Users/nitin/OneDrive/Desktop/DevOps.pem"  # Update this path
+private_key_path = "~/.ssh/your-key.pem"  # Update this path to your SSH private key
 ssh_user         = "ubuntu"
 ssh_timeout      = "15m"
 
